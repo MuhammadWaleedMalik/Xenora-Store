@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState, type FormEvent } from 'react';
 import { api, post } from '@/lib/api';
 import { displaySize, money } from '@/lib/catalog';
-import { friendly, localDate, type Order } from '@/lib/orders';
+import { friendly, localDate, type CheckoutOrder, type ConfirmationPreview, type TrackedOrder } from '@/lib/orders';
 
 export function TrackLookup() {
   const [saved, setSaved] = useState('');
@@ -27,16 +27,16 @@ export function TrackLookup() {
 }
 
 export function Confirm({ token }: { token: string }) {
-  const [order, setOrder] = useState<Order>();
+  const [order, setOrder] = useState<ConfirmationPreview>();
   const [orderLink, setOrderLink] = useState('');
   const [problem, setProblem] = useState('');
   const [busy, setBusy] = useState(false);
   const path = `/confirm/${encodeURIComponent(token)}`;
-  useEffect(() => { api<Order>(path, { cache: 'no-store' }).then(setOrder).catch((error) => setProblem(error.message)); }, [path]);
+  useEffect(() => { api<ConfirmationPreview>(path, { cache: 'no-store' }).then(setOrder).catch((error) => setProblem(error.message)); }, [path]);
   async function confirm() {
     setBusy(true); setProblem('');
     try {
-      const next = await post<Order>(path, {});
+      const next = await post<CheckoutOrder>(path, {});
       setOrder(next);
       if (next.trackingToken) setOrderLink(next.trackingToken);
     } catch (error) { setProblem(error instanceof Error ? error.message : 'Could not confirm the order.'); }
@@ -54,7 +54,7 @@ export function Confirm({ token }: { token: string }) {
   </section>;
 }
 
-function FollowUp({ order, token }: { order: Order; token: string }) {
+function FollowUp({ order, token }: { order: TrackedOrder; token: string }) {
   const [sku, setSku] = useState(order.items[0]?.sku ?? '');
   const [note, setNote] = useState('');
   const [rating, setRating] = useState(5);
@@ -82,7 +82,7 @@ function FollowUp({ order, token }: { order: Order; token: string }) {
 }
 
 export function Tracking({ token }: { token: string }) {
-  const [order, setOrder] = useState<Order>();
+  const [order, setOrder] = useState<TrackedOrder>();
   const [problem, setProblem] = useState('');
   const [confirm, setConfirm] = useState('');
   const [retry, setRetry] = useState(0);
@@ -90,7 +90,7 @@ export function Tracking({ token }: { token: string }) {
     const controller = new AbortController();
     async function load() {
       try {
-        const next = await api<Order>(`/track/${encodeURIComponent(token)}`, { cache: 'no-store', signal: controller.signal });
+        const next = await api<TrackedOrder>(`/track/${encodeURIComponent(token)}`, { cache: 'no-store', signal: controller.signal });
         setProblem('');
         setOrder(next);
         sessionStorage.setItem('xenora-last-order', token);
@@ -117,9 +117,10 @@ export function Tracking({ token }: { token: string }) {
         {order.items.map((line) => <div className="order-item" key={line.sku}><strong>{line.name || line.sku}{line.size ? ` / ${displaySize(line.size)}` : ''}</strong><span>Qty {line.quantity}</span></div>)}
         <div className="order-item total-line"><strong>Cash on delivery</strong><strong>{money(order.total)}</strong></div>
         {order.discount > 0 && <p className="muted">Includes {money(order.discount)} in Xenora credit.</p>}
-        {(order.tracking || order.trackingNumber || order.shipment?.trackingNumber) && <p className="notice"><Truck size={18} /> Tracking {order.tracking || order.trackingNumber || order.shipment?.trackingNumber}</p>}
+        {order.tracking && <p className="notice"><Truck size={18} /> Tracking {order.tracking}</p>}
       </div>
       <div className="panel"><h2>Timeline</h2><ol className="timeline">{[...(order.timeline || [])].reverse().map((entry) => <li key={entry.id}><span><Check size={15} /></span><div><strong>{friendly(entry.action)}</strong><small>{localDate(entry.at)}</small></div></li>)}</ol></div>
+      {order.returns.length > 0 && <div className="panel"><h2>Returns and exchanges</h2>{order.returns.map((entry) => <div className="order-item" key={entry.id}><strong>{entry.kind === 'exchange' ? 'Size exchange' : 'Returned to shop'}</strong><span>{friendly(entry.status)}</span></div>)}</div>}
       {order.status === 'delivered' && <div className="panel"><h2>After delivery</h2><FollowUp order={order} token={token} /></div>}
     </>}
   </section>;

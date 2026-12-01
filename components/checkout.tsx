@@ -7,7 +7,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { api, post } from '@/lib/api';
 import { displaySize, money, type Product } from '@/lib/catalog';
-import type { Order, Rewards } from '@/lib/orders';
+import type { CheckoutOrder, Rewards, Shipping } from '@/lib/orders';
 import { useStock } from './live-stock';
 import { PhoneVerification } from './rewards';
 import { useBag, type BagItem } from './store-shell';
@@ -63,7 +63,7 @@ export function Checkout() {
     const controller = new AbortController();
     const delay = window.setTimeout(() => {
       setQuoteError('');
-      api<{ shipping: number }>(`/shipping?city=${encodeURIComponent(city.trim())}`, { signal: controller.signal }).then(({ shipping }) => setShippingQuote({ city, charge: shipping })).catch((reason) => {
+      api<Shipping>(`/shipping?city=${encodeURIComponent(city.trim())}`, { signal: controller.signal }).then(({ shipping }) => setShippingQuote({ city, charge: shipping })).catch((reason) => {
         if (!controller.signal.aborted) setQuoteError(reason instanceof Error ? reason.message : 'Could not calculate delivery.');
       });
     }, 180);
@@ -101,7 +101,7 @@ export function Checkout() {
       if (request.current?.key !== key) request.current = stored?.key === key ? stored : { key, id: crypto.randomUUID() };
       const item = request.current;
       sessionStorage.setItem('xenora-checkout', JSON.stringify(item));
-      const order = await post<Order>('/checkout', { ...body, requestId: item.id, expectedTotal: subtotal + shipping - discount });
+      const order = await post<CheckoutOrder>('/checkout', { ...body, requestId: item.id, expectedTotal: subtotal + shipping - discount });
       if (!order.trackingToken) throw new Error('Could not open tracking. Try again to recover this order.');
       sessionStorage.removeItem('xenora-checkout');
       sessionStorage.setItem('xenora-last-order', order.trackingToken);

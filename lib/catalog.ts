@@ -1,15 +1,7 @@
-export type Variant = { sku: string; color: string; size: string | number; price: number; available: number | boolean };
-export type Product = {
-  id: string;
-  slug: string;
-  name: string;
-  category: string;
-  description: string;
-  images: string[];
-  videoUrl?: string | null;
-  fitGuide: string;
-  variants: Variant[];
-};
+import type { components } from '@/api/schema';
+
+export type Variant = components['schemas']['Variant'];
+export type Product = components['schemas']['Product'];
 
 export const categories = ['Everyday', 'Trail', 'Court'] as const;
 
@@ -24,6 +16,9 @@ export const demoProducts: Product[] = sample.map((item) => ({
   slug: item.slug,
   name: item.name,
   category: item.category,
+  published: true,
+  videoUrl: null,
+  archivedAt: null,
   description: item.description,
   images: item.slug === 'stride-01' ? [item.image, '/images/hero-product.webp'] : [item.image],
   fitGuide: 'Start with your usual EU size. Measure both feet while standing, and use the longer foot when comparing measurements.',

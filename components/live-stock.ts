@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
+import type { components } from '@/api/schema';
 
 export function useStock(skus: string[]) {
   const key = [...new Set(skus)].sort().join(',');
@@ -18,7 +19,7 @@ export function useStock(skus: string[]) {
       try {
         const requested = key.split(',');
         const batches = Array.from({ length: Math.ceil(requested.length / 100) }, (_, index) => requested.slice(index * 100, (index + 1) * 100));
-        const entries = (await Promise.all(batches.map((batch) => api<{ sku: string; available: number | boolean }[]>(`/availability?skus=${encodeURIComponent(batch.join(','))}`, { cache: 'no-store', signal: stop.signal })))).flat();
+        const entries = (await Promise.all(batches.map((batch) => api<components['schemas']['Availability'][]>(`/availability?skus=${encodeURIComponent(batch.join(','))}`, { cache: 'no-store', signal: stop.signal })))).flat();
         if (!stop.signal.aborted) setSnapshot({ key, status: 'live', result: Object.fromEntries(entries.map((line) => [line.sku, Number(line.available)])) });
       } catch {
         if (!stop.signal.aborted) setSnapshot((last) => ({ key, status: 'offline', result: last?.key === key ? last.result : {} }));
