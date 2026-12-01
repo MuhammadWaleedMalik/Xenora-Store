@@ -111,11 +111,11 @@ export function StoreShell({ children }: { children: ReactNode }) {
           <Link href="/shop" onClick={() => setMenu(false)}>Shop</Link>
           <Link href="/fit-guide" onClick={() => setMenu(false)}>Fit guide</Link>
           <Link href="/track" onClick={() => setMenu(false)}>Track order</Link>
-          <Link className="mobile-rewards" href="/rewards" onClick={() => setMenu(false)}>Rewards</Link>
+          <Link className="mobile-rewards" href="/account" onClick={() => setMenu(false)}>My account</Link>
         </nav>
         <div className="header-actions">
           <Link href="/shop?search=1" prefetch={false} className="icon-button" aria-label="Search footwear"><Search size={22} /></Link>
-          <Link href="/rewards" className="icon-button rewards-link" aria-label="My rewards"><UserRound size={22} /></Link>
+          <Link href="/account" className="icon-button rewards-link" aria-label="My account"><UserRound size={22} /></Link>
           <button type="button" className="icon-button cart-icon" aria-label={count ? `Open bag, ${count} items` : 'Open bag'} onClick={() => setOpen(true)}><ShoppingBag size={21} />{count > 0 && <span>{count}</span>}</button>
         </div>
       </div>
@@ -123,7 +123,7 @@ export function StoreShell({ children }: { children: ReactNode }) {
     <main id="main">{children}</main>
     <footer className="site-footer"><div className="frame footer-inner">
       <div><Link href="/" className="wordmark" aria-label="Xenora home">xenora<span>.</span></Link><p>Women’s footwear for everyday movement.</p></div>
-      <nav aria-label="Footer"><Link href="/shop">Shop</Link><Link href="/fit-guide">Fit guide</Link><Link href="/track">Track order</Link><Link href="/rewards">Rewards</Link></nav>
+      <nav aria-label="Footer"><Link href="/shop">Shop</Link><Link href="/fit-guide">Fit guide</Link><Link href="/track">Track order</Link><Link href="/account">My account</Link></nav>
       <span className="footer-label"><Instagram size={16} aria-hidden="true" /> Xenora</span>
     </div></footer>
     <dialog ref={drawer} className="bag-drawer" aria-label="Shopping bag" onClose={() => setOpen(false)} onClick={(event) => { if (event.target === event.currentTarget) setOpen(false); }}>

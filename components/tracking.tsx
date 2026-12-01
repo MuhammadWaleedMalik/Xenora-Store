@@ -110,7 +110,7 @@ export function Tracking({ token }: { token: string }) {
     {problem && <p className="error-box" role="alert">{problem} <button className="thin-link" onClick={() => setRetry((value) => value + 1)}>Retry</button></p>}
     {!order && !problem && <p role="status">Loading your order…</p>}
     {order && <>
-      <div className="panel confirmation-card"><div className="confirmation-icon">{order.status === 'awaiting_confirmation' ? <Clock size={27} /> : <Package size={26} />}</div><div><p className="order-number">{order.orderNumber}</p><h2>{friendly(order.status)}</h2><p>{order.status === 'awaiting_confirmation' ? 'Open the SMS confirmation link so we can prepare your pair.' : 'Follow the latest updates below.'}</p>
+      <div className="panel confirmation-card"><div className="confirmation-icon">{order.status === 'awaiting_confirmation' ? <Clock size={27} /> : <Package size={26} />}</div><div><p className="order-number">{order.orderNumber}</p><h2>{friendly(order.status)}</h2><p>{order.status === 'awaiting_confirmation' ? 'Open the confirmation link in your email so we can prepare your pair.' : 'Follow the latest updates below.'}</p>
         {order.status === 'awaiting_confirmation' && order.expiresAt && <p className="muted">Stock held until {localDate(order.expiresAt)}</p>}
         {order.status === 'awaiting_confirmation' && confirm && <Link className="button secondary" href={`/confirm/${encodeURIComponent(confirm)}`}>Open demo confirmation</Link>}</div></div>
       <div className="panel order-summary"><h2>Order summary</h2>

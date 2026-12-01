@@ -9,7 +9,7 @@ import { api, post } from '@/lib/api';
 import { displaySize, money, type Product } from '@/lib/catalog';
 import type { CheckoutOrder, Rewards, Shipping } from '@/lib/orders';
 import { useStock } from './live-stock';
-import { PhoneVerification } from './rewards';
+import { AccountForm, type Customer } from './rewards';
 import { useBag, type BagItem } from './store-shell';
 
 function BagEmpty() {
@@ -42,6 +42,7 @@ export function Checkout() {
   const [city, setCity] = useState('');
   const [address, setAddress] = useState('');
   const [email, setEmail] = useState('');
+  const [account,setAccount] = useState<Customer>();
   const [balance, setBalance] = useState<Rewards>();
   const [verify, setVerify] = useState(false);
   const [useCredit, setUseCredit] = useState(false);
@@ -57,7 +58,11 @@ export function Checkout() {
   const shipping = shippingQuote?.city === city ? shippingQuote.charge : undefined;
   const discount = useCredit && balance ? Math.max(0, Math.min(balance.available, 100, subtotal, subtotal + (shipping ?? 0) - 1)) : 0;
   const unavailable = stock.status === 'live' ? items.filter((item) => (stock.result[item.sku] || 0) < item.quantity) : [];
-  useEffect(() => { api<Rewards>('/rewards').then(setBalance).catch(() => undefined); }, []);
+  function applyAccount(customer: Customer) {
+    setAccount(customer);setEmail(customer.email);setName((current) => current || customer.name);setVerify(false);
+    api<Rewards>('/rewards').then(setBalance).catch(() => undefined);
+  }
+  useEffect(() => { api<Customer>('/account').then(applyAccount).catch(() => undefined); }, []);
   useEffect(() => {
     if (!city.trim()) return;
     const controller = new AbortController();
@@ -124,15 +129,16 @@ export function Checkout() {
         <label>Mobile number<input value={phone} onChange={(event) => setPhone(event.target.value)} required type="tel" autoComplete="tel" placeholder="03XX XXXXXXX" /></label>
         <label>City<input value={city} onChange={(event) => setCity(event.target.value)} required maxLength={80} autoComplete="address-level2" /></label>
         <label>Delivery address<textarea value={address} onChange={(event) => setAddress(event.target.value)} required rows={3} maxLength={500} autoComplete="street-address" /></label>
-        <label>Email <small>(optional)</small><input value={email} onChange={(event) => setEmail(event.target.value)} type="email" autoComplete="email" /></label>
+        <label>Email for order updates<input required readOnly={!!account} value={email} onChange={(event) => setEmail(event.target.value)} type="email" autoComplete="email" /></label>
       </form>
       <div className="payment-option"><Truck size={24} /><div><strong>Cash on delivery</strong><p>Pay the final amount when your pair arrives.</p></div></div>
       <div className="checkout-rewards"><Gift size={21} /><div>
-        <strong>Use Xenora credit</strong>
+        <strong>Xenora purchase credit</strong>
+        {!account && <p>Sign in before placing your order to earn credit and keep it in your order history.</p>}
         {balance ? <label className="checkbox"><input type="checkbox" checked={useCredit} disabled={balance.available <= 0} onChange={(event) => setUseCredit(event.target.checked)} /> Apply up to Rs 100 ({money(balance.available)} available)</label> :
-          <button type="button" className="thin-link" onClick={() => setVerify((value) => !value)}>{verify ? 'Close verification' : 'Verify your phone to apply credit'}</button>}
+          <button type="button" className="thin-link" onClick={() => setVerify((value) => !value)}>{verify ? 'Close verification' : 'Sign in or create an account to use credit'}</button>}
       </div></div>
-      {verify && !balance && <PhoneVerification onVerified={(result, verifiedPhone) => { setBalance(result); setPhone(verifiedPhone); setVerify(false); }} />}
+      {verify && !balance && <AccountForm onSignedIn={applyAccount} />}
     </div><aside className="panel totals"><h2>Order summary</h2><Lines items={items} /><dl>
       <div><dt>Subtotal</dt><dd>{money(subtotal)}</dd></div><div><dt>Delivery</dt><dd>{shipping === undefined ? city.trim() ? 'Calculating…' : 'Enter your city' : money(shipping)}</dd></div>
       {discount > 0 && <div><dt>Credit discount</dt><dd>−{money(discount)}</dd></div>}

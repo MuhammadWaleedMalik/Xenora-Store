@@ -33,6 +33,7 @@ export function ProductDetail({ product }: { product: Product }) {
   const [color, setColor] = useState(product.variants[0]?.color ?? '');
   const [active, setActive] = useState(0);
   const [play, setPlay] = useState(false);
+  const [reviewPage,setReviewPage]=useState(1);
   const [reviews, setReviews] = useState<Review[]>([]);
   const stock = useStock(product.variants.map((variant) => variant.sku));
   const { addItem } = useBag();
@@ -44,8 +45,10 @@ export function ProductDetail({ product }: { product: Product }) {
   const available = (sku: string) => stock.status === 'live' && stock.result[sku] > 0;
 
   useEffect(() => {
-    api<Review[]>(`/reviews?productId=${encodeURIComponent(product.id)}`).then(setReviews).catch(() => undefined);
-  }, [product.id]);
+    const request=new AbortController();
+    api<Review[]>(`/reviews?productId=${encodeURIComponent(product.id)}&page=${reviewPage}&limit=9`,{signal:request.signal}).then(setReviews).catch(() => undefined);
+    return ()=>request.abort();
+  }, [product.id,reviewPage]);
 
   return <>
     <div className="product-detail">
@@ -80,7 +83,8 @@ export function ProductDetail({ product }: { product: Product }) {
       <h2>Customer reviews</h2>
       {reviews.length ? <div className="review-grid">{reviews.map((review) => <article className="review-card" key={review.id}>
         <div className="stars" aria-label={`${review.rating} out of 5 stars`}>{Array.from({length: 5}, (_, at) => <Star key={at} size={17} fill={at < review.rating ? 'currentColor' : 'none'} />)}</div><p>{review.comment}</p><small>{review.customerName || 'Verified purchaser'}</small>
-      </article>)}</div> : <p>Reviews from verified customers will appear here.</p>}
+      </article>)}</div> : <p>No reviews on this page.</p>}
+      <nav className="filter-group" aria-label="Review pages"><button className="filter" disabled={reviewPage===1} onClick={()=>setReviewPage(reviewPage-1)}>Previous</button><button className="filter" disabled={reviews.length<9} onClick={()=>setReviewPage(reviewPage+1)}>Next</button></nav>
     </div>
   </>;
 }

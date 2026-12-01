@@ -29,13 +29,13 @@ export function ProductGrid({ products, home = false, initialQuery = '', initial
     window.history.replaceState(null, '', url);
   }
   return <>
-    <div className="collection-controls">
+    {home && <div className="collection-controls">
       <div className="filter-group" aria-label="Filter footwear">{['All', ...options].map((entry) => <button type="button" key={entry} className={category === entry ? 'filter active' : 'filter'} aria-pressed={category === entry} onClick={() => filter(query, entry)}>{entry}</button>)}</div>
       {!home && <label className="search-box"><Search size={19} /><input ref={field} type="search" value={query} aria-label="Search footwear" placeholder="Search the collection" onChange={(event) => filter(event.target.value, category)} /></label>}
-    </div>
+    </div>}
     {matching.length ? <div className="product-grid">{matching.map((product) => <Link key={product.id} className="product-card" href={`/shop/${product.slug}`}>
       <div className="card-image"><Image src={picture(product)} alt={product.name} fill sizes="(max-width: 540px) 47vw, (max-width: 1150px) 31vw, 365px" loading="lazy" fetchPriority="low" unoptimized /><span className="card-category">{product.category}</span></div>
       <div className="card-information"><div><h3>{product.name}</h3><p>{[...new Set(product.variants.map((variant) => variant.color))].join(' / ')}</p></div><strong>{money(Math.min(...product.variants.map((variant) => variant.price)))}</strong></div>
-    </Link>)}</div> : <div className="empty-state">{unavailable ? 'The collection is temporarily unavailable.' : 'No available styles match those filters.'}{(query || category !== 'All') && <button className="button secondary" onClick={() => filter('', 'All')}>Clear filters</button>}</div>}
+    </Link>)}</div> : <div className="empty-state">{unavailable ? 'The collection is temporarily unavailable.' : 'No available styles match those filters.'}{home && (query || category !== 'All') && <button className="button secondary" onClick={() => filter('', 'All')}>Clear filters</button>}</div>}
   </>;
 }
